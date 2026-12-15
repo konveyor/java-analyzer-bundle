@@ -8,8 +8,11 @@ RUN curl -fsSL -o jdtls.tar.gz https://download.eclipse.org/jdtls/milestones/1.6
 COPY jdtls-bin-override/jdtls.py /jdtls/bin/jdtls.py
 
 FROM registry.access.redhat.com/ubi9/ubi AS fernflower
-RUN dnf install -y maven-openjdk17 wget --setopt=install_weak_deps=False && dnf clean all && rm -rf /var/cache/dnf
-RUN wget --quiet https://github.com/JetBrains/intellij-community/archive/refs/tags/idea/231.9011.34.tar.gz -O intellij-community.tar && tar xf intellij-community.tar intellij-community-idea-231.9011.34/plugins/java-decompiler/engine && rm -rf intellij-community.tar
+RUN dnf install -y maven-openjdk17 git-core --setopt=install_weak_deps=False && dnf clean all && rm -rf /var/cache/dnf
+# Fetch only the decompiler sources. GitHub rate limits the full source archive (HTTP 429).
+RUN git clone --quiet --depth 1 --filter=blob:none --sparse --branch idea/231.9011.34 \
+        https://github.com/JetBrains/intellij-community.git /intellij-community-idea-231.9011.34 && \
+    git -C /intellij-community-idea-231.9011.34 sparse-checkout set plugins/java-decompiler/engine
 WORKDIR /intellij-community-idea-231.9011.34/plugins/java-decompiler/engine
 RUN ./gradlew build -x test && rm -rf /root/.gradle
 RUN mkdir /output && cp ./build/libs/fernflower.jar /output
