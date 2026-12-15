@@ -3,7 +3,17 @@ WORKDIR /jdtls
 RUN curl -fsSL -o jdtls.tar.gz https://download.eclipse.org/jdtls/milestones/1.63.0/jdt-language-server-1.63.0-202610191322.tar.gz &&\
 	tar -xvf jdtls.tar.gz --no-same-owner &&\
 	chmod 755 /jdtls/bin/jdtls &&\
-        rm -rf jdtls.tar.gz
+        rm -rf jdtls.tar.gz &&\
+        # Replace bundled jars with fixed versions (CVE-2026-75140 jsoup,
+        # CVE-2026-119078 commons-codec). The upstream jdt.ls distribution
+        # still ships the vulnerable versions, and both replacements are
+        # OSGi bundles with the same Bundle-SymbolicName, so swapping the
+        # jar and updating the config.ini references is sufficient.
+        curl -fsSL -o /jdtls/plugins/org.jsoup_1.24.1.jar https://repo1.maven.org/maven2/org/jsoup/jsoup/1.24.1/jsoup-1.24.1.jar &&\
+        rm -f /jdtls/plugins/org.jsoup_1.23.2.jar &&\
+        curl -fsSL -o /jdtls/plugins/org.apache.commons.commons-codec_1.23.0.jar https://repo1.maven.org/maven2/commons-codec/commons-codec/1.23.0/commons-codec-1.23.0.jar &&\
+        rm -f /jdtls/plugins/org.apache.commons.commons-codec_1.22.1.jar &&\
+        sed -i 's/org\.jsoup_1\.23\.2\.jar/org.jsoup_1.24.1.jar/g; s/org\.apache\.commons\.commons-codec_1\.22\.1\.jar/org.apache.commons.commons-codec_1.23.0.jar/g' /jdtls/config*/config.ini
 
 COPY jdtls-bin-override/jdtls.py /jdtls/bin/jdtls.py
 
