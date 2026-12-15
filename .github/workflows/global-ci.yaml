@@ -2,6 +2,9 @@ name: Global CI
 
 on: ["push", "pull_request", "workflow_dispatch"]
 
+permissions:
+  contents: read
+
 jobs:
   build-addon:
     name: Build tackle2-addon-analyzer
@@ -13,15 +16,17 @@ jobs:
     steps:
     - name: Extract pull request number from PR description
       id: extract_info
+      env:
+        PR_BODY: ${{ github.event.pull_request.body }}
       run: |
-        ANALYZER_PR=$(echo "${{ github.event.pull_request.body }}" | grep -oP '[A|a]nalyzer.?[P|p][R|r]: \K\d+' || true)
+        ANALYZER_PR=$(echo "${PR_BODY}" | grep -oP '[A|a]nalyzer.?[P|p][R|r]: \K\d+' || true)
         if [ -z "$ANALYZER_PR" ]; then
           echo "ANALYZER_REF=${GITHUB_BASE_REF}" >> $GITHUB_OUTPUT
         else
           echo "ANALYZER_REF=refs/pull/$ANALYZER_PR/merge" >> $GITHUB_OUTPUT
         fi
 
-        API_TESTS_PR=$(echo "${{ github.event.pull_request.body }}" | grep -oP '[A|a]pi *[T|t]ests *[P|p][R|r]: \K\d+' || true)
+        API_TESTS_PR=$(echo "${PR_BODY}" | grep -oP '[A|a]pi *[T|t]ests *[P|p][R|r]: \K\d+' || true)
         if [ -z "$API_TESTS_PR" ]; then
           echo "API_TESTS_REF=${GITHUB_BASE_REF}" >> $GITHUB_OUTPUT
         else
